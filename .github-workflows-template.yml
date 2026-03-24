@@ -1,0 +1,65 @@
+# GitHub Actions Workflow for Vue Tests
+#
+# This is a template workflow file that you can use to run Vue tests in CI/CD.
+# To use this:
+# 1. Create a .github/workflows directory in your repository
+# 2. Copy this file to .github/workflows/vue-tests.yml
+# 3. Commit and push to enable automated testing
+
+name: Vue Component Tests
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [18.x, 20.x]
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Setup Node.js ${{ matrix.node-version }}
+      uses: actions/setup-node@v3
+      with:
+        node-version: ${{ matrix.node-version }}
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Run Vue tests
+      run: npm test
+
+    - name: Generate coverage report
+      if: matrix.node-version == '20.x'
+      run: npm run test:coverage
+
+    - name: Upload coverage to Codecov (optional)
+      if: matrix.node-version == '20.x'
+      uses: codecov/codecov-action@v3
+      with:
+        files: ./coverage/coverage-final.json
+        flags: vue-components
+        name: vue-coverage
+        fail_ci_if_error: false
+
+    - name: Comment PR with test results (optional)
+      if: github.event_name == 'pull_request' && matrix.node-version == '20.x'
+      uses: actions/github-script@v6
+      with:
+        script: |
+          const fs = require('fs');
+          // Add custom logic here to comment test results on PR
+
+# Optional: Add coverage requirements
+    # - name: Check coverage threshold
+    #   run: |
+    #     npm run test:coverage -- --coverage.lines=80 --coverage.branches=75
+

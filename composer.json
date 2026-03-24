@@ -1,0 +1,43 @@
+{
+    "name": "oulaa/settings",
+    "type": "library",
+    "authors": [
+        {
+            "name": "Ola Valø Pettersen",
+            "email": "oulaa@oulook.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.4",
+        "laravel/framework": "^12.0"
+    },
+    "require-dev": {
+        "pestphp/pest": "^4.2.0",
+        "mockery/mockery": "^1.6",
+        "orchestra/testbench": "^10.8",
+        "pestphp/pest-plugin-browser": "^4.1"
+    },
+    "autoload" : {
+        "psr-4" : {
+            "Oulaa\\Settings\\" : "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Oulaa\\Settings\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {},
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Oulaa\\Settings\\Providers\\OulaaServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    }
+}
