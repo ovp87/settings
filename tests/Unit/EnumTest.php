@@ -73,7 +73,7 @@ test('can have null default value', function () {
 test('loads stored value from repository', function () {
     $storedOption = ['value' => 'saved_option', 'title' => 'Saved Option', 'description' => null];
 
-    \Illuminate\Support\Facades\DB::table('settings')->insert([
+    \Illuminate\Support\Facades\DB::table('oulaa_settings')->insert([
         'key' => 'stored_enum',
         'value' => json_encode($storedOption),
         'type' => 'enum',
@@ -382,7 +382,7 @@ test('can save an editable setting', function () {
     expect($result)->toBeInstanceOf(Enum::class);
 
     // Verify it was saved to database
-    $record = \Illuminate\Support\Facades\DB::table('settings')
+    $record = \Illuminate\Support\Facades\DB::table('oulaa_settings')
         ->where('key', 'test_enum')
         ->first();
 
@@ -586,7 +586,7 @@ test('persist stores only the scalar value string, not the full EnumOption', fun
     $enum->setValue('blue');
     $enum->save();
 
-    $record = \Illuminate\Support\Facades\DB::table('settings')
+    $record = \Illuminate\Support\Facades\DB::table('oulaa_settings')
         ->where('key', 'persist_scalar_test')
         ->first();
 

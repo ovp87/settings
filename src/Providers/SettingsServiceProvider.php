@@ -8,7 +8,7 @@ use Illuminate\Support\ServiceProvider;
 use Oulaa\Settings\Repositories\SettingRepository;
 use Oulaa\Settings\SettingsService;
 
-class OulaaServiceProvider extends ServiceProvider
+class SettingsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
@@ -31,14 +31,16 @@ class OulaaServiceProvider extends ServiceProvider
 
         $this->publishes([
             __DIR__ . '/../../config/oulaa.php' => config_path('oulaa.php'),
-        ], 'config');
+        ], 'oulaa-settings-config');
 
         $this->publishes([
             __DIR__ . '/../../resources/js' => resource_path('js/vendor/oulaa/settings'),
-        ], 'vue-components');
+        ], 'oulaa-settings-vue-components');
 
-        $this->publishesMigrations([
+        $this->loadMigrationsFrom(__DIR__ . '/../../database/migrations');
+
+        $this->publishes([
             __DIR__ . '/../../database/migrations' => database_path('migrations'),
-        ]);
+        ], 'oulaa-settings-migrations');
     }
 }

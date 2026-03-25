@@ -63,7 +63,7 @@ test('initializes with default value', function () {
 });
 
 test('loads stored value from repository', function () {
-    \Illuminate\Support\Facades\DB::table('settings')->insert([
+    \Illuminate\Support\Facades\DB::table('oulaa_settings')->insert([
         'key' => 'stored_combo',
         'value' => json_encode('se'),
         'type' => 'combobox',
@@ -85,7 +85,7 @@ test('loads stored value from repository', function () {
 });
 
 test('loads stored value not in static options gracefully', function () {
-    \Illuminate\Support\Facades\DB::table('settings')->insert([
+    \Illuminate\Support\Facades\DB::table('oulaa_settings')->insert([
         'key' => 'dynamic_combo',
         'value' => json_encode('xx'),
         'type' => 'combobox',

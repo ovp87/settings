@@ -36,7 +36,7 @@ test('initializes with null value when no default provided', function () {
 });
 
 test('loads stored value from repository', function () {
-    \Illuminate\Support\Facades\DB::table('settings')->insert([
+    \Illuminate\Support\Facades\DB::table('oulaa_settings')->insert([
         'key' => 'stored_color',
         'value' => json_encode('#ff0000'),
         'type' => 'color',

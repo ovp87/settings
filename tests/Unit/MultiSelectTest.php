@@ -48,7 +48,7 @@ test('initializes with empty default', function () {
 });
 
 test('loads stored value from repository', function () {
-    \Illuminate\Support\Facades\DB::table('settings')->insert([
+    \Illuminate\Support\Facades\DB::table('oulaa_settings')->insert([
         'key' => 'stored_multi',
         'value' => json_encode(['sms', 'push']),
         'type' => 'multi_select',
@@ -70,7 +70,7 @@ test('loads stored value from repository', function () {
 });
 
 test('filters out invalid stored values', function () {
-    \Illuminate\Support\Facades\DB::table('settings')->insert([
+    \Illuminate\Support\Facades\DB::table('oulaa_settings')->insert([
         'key' => 'stale_multi',
         'value' => json_encode(['email', 'carrier_pigeon']),
         'type' => 'multi_select',

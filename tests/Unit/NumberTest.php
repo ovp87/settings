@@ -50,7 +50,7 @@ test('initializes with integer default', function () {
 });
 
 test('loads stored value from repository', function () {
-    \Illuminate\Support\Facades\DB::table('settings')->insert([
+    \Illuminate\Support\Facades\DB::table('oulaa_settings')->insert([
         'key' => 'stored_number',
         'value' => json_encode(123.45),
         'type' => 'number',

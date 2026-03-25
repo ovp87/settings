@@ -15,13 +15,13 @@ class SettingRepository
 {
     protected Collection $rawSettings;
     protected bool $loaded = false;
+    protected ?string $resolvedModelClass = null;
+    protected ?bool $casted = null;
 
     public function __construct()
     {
         $this->rawSettings = new Collection();
     }
-    protected ?string $resolvedModelClass = null;
-    protected ?bool $casted = null;
 
     protected function ensureLoaded(): void
     {

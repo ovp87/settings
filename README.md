@@ -18,11 +18,18 @@ Each setting handles its own validation, persistence, and frontend UI. You defin
 
 ### 1. Install
 
+> Requires PHP 8.4+ and Laravel 12+.
+
 ```bash
 composer require oulaa/settings
-php artisan vendor:publish --tag=migrations
 php artisan migrate
-php artisan vendor:publish --tag=vue-components
+php artisan vendor:publish --tag=oulaa-settings-vue-components
+```
+
+Migrations are loaded automatically. To customize them, publish first:
+
+```bash
+php artisan vendor:publish --tag=oulaa-settings-migrations
 ```
 
 **Using the Image type?** It requires [cropperjs](https://www.npmjs.com/package/cropperjs) for client-side cropping and must be registered separately — see [Image](#image) below.
@@ -747,7 +754,7 @@ Response shape:
 Override the Eloquent model used for persistence:
 
 ```php
-// config/oulaa.php (publish with: php artisan vendor:publish --tag=config)
+// config/oulaa.php (publish with: php artisan vendor:publish --tag=oulaa-settings-config)
 return [
     'setting_model' => App\Models\Setting::class,
 ];

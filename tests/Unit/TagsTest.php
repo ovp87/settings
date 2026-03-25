@@ -322,7 +322,7 @@ test('can save and reload value', function () {
 });
 
 test('loads stored value from repository', function () {
-    \Illuminate\Support\Facades\DB::table('settings')->insert([
+    \Illuminate\Support\Facades\DB::table('oulaa_settings')->insert([
         'key' => 'stored_tags',
         'value' => json_encode(['x', 'y', 'z']),
         'type' => 'tags',

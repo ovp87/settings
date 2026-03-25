@@ -39,7 +39,7 @@ test('initializes with default value when no stored value exists', function () {
 
 test('loads stored value from repository', function () {
     // First save a value
-    \Illuminate\Support\Facades\DB::table('settings')->insert([
+    \Illuminate\Support\Facades\DB::table('oulaa_settings')->insert([
         'key' => 'stored_boolean',
         'value' => json_encode(true),
         'type' => 'boolean',
@@ -192,7 +192,7 @@ test('can save an editable setting', function () {
     expect($result)->toBeInstanceOf(Boolean::class);
 
     // Verify it was saved to database
-    expect(\Illuminate\Support\Facades\DB::table('settings')
+    expect(\Illuminate\Support\Facades\DB::table('oulaa_settings')
         ->where('key', 'test_boolean')
         ->exists())->toBeTrue();
 });

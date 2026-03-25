@@ -78,7 +78,7 @@ test('loads stored value from repository', function () {
         ]
     ];
 
-    \Illuminate\Support\Facades\DB::table('settings')->insert([
+    \Illuminate\Support\Facades\DB::table('oulaa_settings')->insert([
         'key' => 'stored_file',
         'value' => json_encode($storedFiles),
         'type' => 'file',
@@ -1216,7 +1216,7 @@ test('validates StoredFile serialization to database format', function () {
     $file->save();
 
     // Check database contains array representation
-    $record = \Illuminate\Support\Facades\DB::table('settings')
+    $record = \Illuminate\Support\Facades\DB::table('oulaa_settings')
         ->where('key', 'test_file')
         ->first();
 

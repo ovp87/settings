@@ -36,7 +36,7 @@ test('initializes with default value', function () {
 });
 
 test('loads stored value from repository', function () {
-    \Illuminate\Support\Facades\DB::table('settings')->insert([
+    \Illuminate\Support\Facades\DB::table('oulaa_settings')->insert([
         'key' => 'stored_secret',
         'value' => json_encode('sk-stored-value'),
         'type' => 'secret',

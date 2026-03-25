@@ -51,7 +51,7 @@ test('initializes with null value when no default provided', function () {
 });
 
 test('loads stored value from repository', function () {
-    \Illuminate\Support\Facades\DB::table('settings')->insert([
+    \Illuminate\Support\Facades\DB::table('oulaa_settings')->insert([
         'key' => 'stored_text',
         'value' => json_encode('Stored Value'),
         'type' => 'text',
@@ -290,7 +290,7 @@ test('can save an editable setting', function () {
     expect($result)->toBeInstanceOf(Text::class);
 
     // Verify it was saved to database
-    $record = \Illuminate\Support\Facades\DB::table('settings')
+    $record = \Illuminate\Support\Facades\DB::table('oulaa_settings')
         ->where('key', 'test_text')
         ->first();
 

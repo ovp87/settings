@@ -50,7 +50,7 @@ test('initializes with null value when no default provided', function () {
 });
 
 test('loads stored value from repository', function () {
-    \Illuminate\Support\Facades\DB::table('settings')->insert([
+    \Illuminate\Support\Facades\DB::table('oulaa_settings')->insert([
         'key' => 'stored_textarea',
         'value' => json_encode("Stored\nMultiline\nValue"),
         'type' => 'text_area',
@@ -258,7 +258,7 @@ test('can save an editable setting', function () {
     expect($result)->toBeInstanceOf(TextArea::class);
 
     // Verify it was saved to database
-    $record = \Illuminate\Support\Facades\DB::table('settings')
+    $record = \Illuminate\Support\Facades\DB::table('oulaa_settings')
         ->where('key', 'test_textarea')
         ->first();
 

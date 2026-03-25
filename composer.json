@@ -1,6 +1,9 @@
 {
     "name": "oulaa/settings",
+    "description": "A composable settings toolkit for Laravel with Vue 3 components",
+    "license": "MIT",
     "type": "library",
+    "keywords": ["laravel", "settings", "vue", "configuration", "admin"],
     "authors": [
         {
             "name": "Ola Valø Pettersen",
@@ -9,7 +12,9 @@
     ],
     "require": {
         "php": ">=8.4",
-        "laravel/framework": "^12.0"
+        "illuminate/contracts": "^12.0",
+        "illuminate/database": "^12.0",
+        "illuminate/support": "^12.0"
     },
     "require-dev": {
         "pestphp/pest": "^4.2.0",
@@ -34,7 +39,7 @@
     "extra": {
         "laravel": {
             "providers": [
-                "Oulaa\\Settings\\Providers\\OulaaServiceProvider"
+                "Oulaa\\Settings\\Providers\\SettingsServiceProvider"
             ]
         }
     },

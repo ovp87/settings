@@ -52,7 +52,7 @@ test('initializes with null value', function () {
 });
 
 test('loads stored value from repository', function () {
-    \Illuminate\Support\Facades\DB::table('settings')->insert([
+    \Illuminate\Support\Facades\DB::table('oulaa_settings')->insert([
         'key' => 'stored_date',
         'value' => json_encode('2025-12-25'),
         'type' => 'date',

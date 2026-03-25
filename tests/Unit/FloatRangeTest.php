@@ -44,7 +44,7 @@ test('initializes with default value when no stored value exists', function () {
 });
 
 test('loads stored value from repository', function () {
-    \Illuminate\Support\Facades\DB::table('settings')->insert([
+    \Illuminate\Support\Facades\DB::table('oulaa_settings')->insert([
         'key' => 'stored_float_range',
         'value' => json_encode(7.25),
         'type' => 'float_range',
@@ -472,7 +472,7 @@ test('can save an editable setting', function () {
     expect($result)->toBeInstanceOf(FloatRange::class);
 
     // Verify it was saved to database
-    $record = \Illuminate\Support\Facades\DB::table('settings')
+    $record = \Illuminate\Support\Facades\DB::table('oulaa_settings')
         ->where('key', 'test_float_range')
         ->first();
 

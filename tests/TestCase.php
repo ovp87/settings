@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Oulaa\Settings\Tests;
 
 use Orchestra\Testbench\TestCase as Orchestra;
-use Oulaa\Settings\Providers\OulaaServiceProvider;
+use Oulaa\Settings\Providers\SettingsServiceProvider;
 
 abstract class TestCase extends Orchestra
 {
     protected function getPackageProviders($app): array
     {
-        return [OulaaServiceProvider::class];
+        return [SettingsServiceProvider::class];
     }
 
     protected function defineEnvironment($app): void
