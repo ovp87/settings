@@ -27,6 +27,7 @@ abstract class Setting implements Arrayable
     public protected(set) string $type = 'setting';
     public bool $validState;
     public array $errors;
+    public ?Condition $condition = null;
 
     public function __construct()
     {
@@ -147,7 +148,7 @@ abstract class Setting implements Arrayable
      */
     protected function baseArray(): array
     {
-        return [
+        $array = [
             'key'           => $this->key,
             'title'         => $this->title,
             'description'   => $this->description,
@@ -159,6 +160,60 @@ abstract class Setting implements Arrayable
             'is_sensitive'  => $this->isSensitive,
             'type'          => $this->type,
         ];
+
+        if ($this->condition !== null) {
+            $array['condition'] = $this->condition->toArray();
+        }
+
+        return $array;
+    }
+
+    /**
+     * Show this setting only when another setting's value matches.
+     *
+     * @param string $key The key of the setting to check
+     * @param string|int|float|bool|array|null $value Value(s) to match. Omit for truthy check.
+     * @return Setting
+     */
+    public function visibleWhen(string $key, string|int|float|bool|array|null $value = null): static
+    {
+        if ($value === null) {
+            $this->condition = Condition::truthy($key);
+        } elseif (is_array($value)) {
+            $this->condition = Condition::in($key, $value);
+        } else {
+            $this->condition = Condition::equals($key, $value);
+        }
+
+        return $this;
+    }
+
+    /**
+     * Hide this setting when another setting's value matches.
+     */
+    public function hiddenWhen(string $key, string|int|float|bool|array|null $value = null): static
+    {
+        if ($value === null) {
+            $this->condition = Condition::falsy($key);
+        } elseif (is_array($value)) {
+            $this->condition = Condition::notIn($key, $value);
+        } else {
+            $this->condition = Condition::notEquals($key, $value);
+        }
+
+        return $this;
+    }
+
+    /**
+     * Set a raw Condition for advanced operators like contains/notContains.
+     *
+     *   ->when(Condition::contains('channels', 'slack'))
+     */
+    public function when(Condition $condition): static
+    {
+        $this->condition = $condition;
+
+        return $this;
     }
 
     abstract public function toUnsafeArray(): array;

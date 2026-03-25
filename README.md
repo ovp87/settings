@@ -1,73 +1,94 @@
 # oulaa/settings
 
-A Laravel package for defining, persisting, and rendering user-configurable settings with built-in Vue 3 components.
+Define settings in PHP, store them in the database, and render them as Vue components — automatically.
 
-Settings are defined in PHP, stored in a single database table, and automatically rendered as interactive form controls on the frontend. Each setting type handles its own validation, serialization, and UI.
+```php
+$service->make(
+    new Boolean(key: 'notifications', title: 'Email notifications', defaultValue: true, ...),
+    new Text(key: 'site_name', title: 'Site name', defaultValue: 'My App', ...),
+    new Color(key: 'brand_color', title: 'Brand color', defaultValue: '#4f46e5', ...),
+);
+```
+
+Each setting handles its own validation, persistence, and frontend UI. You define it once in PHP and get a working settings page with zero frontend code.
 
 ---
 
-## Requirements
+## Quick Start
 
-- PHP 8.4+
-- Laravel 12+
-- Vue 3 (for frontend components)
-
----
-
-## Installation
+### 1. Install
 
 ```bash
 composer require oulaa/settings
-```
-
-Publish and run the migration:
-
-```bash
 php artisan vendor:publish --tag=migrations
 php artisan migrate
-```
-
-Publish the config (optional — only needed if you want to swap the model):
-
-```bash
-php artisan vendor:publish --tag=config
-```
-
-Publish the Vue components:
-
-```bash
 php artisan vendor:publish --tag=vue-components
 ```
 
-This copies the components to `resources/js/vendor/oulaa/settings/`. Re-run with `--force` to pull in updates after upgrading the package.
+**Using the Image type?** It requires [cropperjs](https://www.npmjs.com/package/cropperjs) for client-side cropping and must be registered separately — see [Image](#image) below.
 
----
+### 2. Define your settings
 
-## Basic Usage
+Create a helper that returns your settings. You'll reference this from your routes:
 
-Define your settings in a controller or service:
+```php
+use Oulaa\Settings\Boolean;
+use Oulaa\Settings\Text;
+use Oulaa\Settings\Enum;
+use Oulaa\Settings\EnumOption;
+
+function mySettings(): array
+{
+    return [
+        new Boolean(
+            key: 'maintenance_mode',
+            title: 'Maintenance mode',
+            description: 'Prevent all non-admin access.',
+            defaultValue: false,
+            editable: true,
+            isSensitive: false,
+        ),
+        new Text(
+            key: 'site_name',
+            title: 'Site name',
+            description: null,
+            defaultValue: 'My App',
+            editable: true,
+            isSensitive: false,
+            placeholder: 'Enter your site name',
+        ),
+        new Enum(
+            key: 'theme',
+            title: 'Theme',
+            description: 'Choose a colour scheme',
+            defaultValue: null,
+            editable: true,
+            isSensitive: false,
+            options: [
+                new EnumOption('light', 'Light', null),
+                new EnumOption('dark', 'Dark', null),
+            ],
+        ),
+    ];
+}
+```
+
+### 3. Create the routes
 
 ```php
 use Oulaa\Settings\SettingsService;
-use Oulaa\Settings\Boolean;
-use Oulaa\Settings\Text;
 
-// GET — load and pass to frontend
 Route::get('/settings', function (SettingsService $service) {
     return inertia('Settings')->with(
-        $service->make(
-            new Boolean(key: 'notifications', title: 'Email notifications', ...),
-            new Text(key: 'site_name', title: 'Site name', ...),
-        )->toUnsafeArray()
+        $service->make(...mySettings())->toUnsafeArray()
     );
 });
 
-// POST — parse, validate, save
 Route::post('/settings', function (Request $request, SettingsService $service) {
     $collection = $service->make(...mySettings())
         ->parseRequest($request);
 
-    if (!$collection->hasErrors()) {
+    if (! $collection->hasErrors()) {
         $collection->save();
     }
 
@@ -78,358 +99,524 @@ Route::post('/settings', function (Request $request, SettingsService $service) {
 });
 ```
 
-`toUnsafeArray()` returns all settings including sensitive ones. `toArray()` returns only non-sensitive settings. See [Sensitive Settings](#sensitive-settings) for details.
+### 4. Render the page
+
+```vue
+<script setup>
+import { usePage } from '@inertiajs/vue3';
+import { SettingsComponent } from './vendor/oulaa/settings/components.js';
+
+const page = usePage();
+</script>
+
+<template>
+    <SettingsComponent
+        :initial-settings="page.props.settings"
+        :layout="page.props.layout"
+        endpoint="/settings"
+    />
+</template>
+```
+
+That's it. You have a working settings page with validation, persistence, and interactive controls.
 
 ---
 
-## Common Parameters
+## Organising with Groups
 
-All setting types share these constructor parameters:
+Wrap related settings in groups to give the page visual structure:
+
+```php
+use Oulaa\Settings\Group;
+
+$service->make(
+    Group::make('general', 'General', 'Basic site configuration')
+        ->collapsible()
+        ->settings(
+            new Boolean(key: 'maintenance_mode', ...),
+            new Text(key: 'site_name', ...),
+        ),
+
+    Group::make('appearance', 'Appearance')
+        ->settings(
+            new Color(key: 'brand_color', ...),
+            new Enum(key: 'theme', ...),
+        ),
+
+    // Ungrouped settings work alongside groups
+    new Boolean(key: 'analytics_enabled', ...),
+);
+```
+
+Groups render as bordered `<fieldset>` sections. Use `->collapsible()` to let users collapse them, or `->collapsible(collapsed: true)` to start collapsed. Groups can be nested.
+
+---
+
+## Showing and Hiding Settings
+
+Make settings appear or disappear based on other settings:
+
+```php
+new Boolean(key: 'enable_smtp', title: 'Use custom SMTP', ...),
+
+(new Text(key: 'smtp_host', title: 'SMTP Host', ...))
+    ->visibleWhen('enable_smtp'),
+
+(new Text(key: 'smtp_port', title: 'SMTP Port', ...))
+    ->visibleWhen('enable_smtp'),
+```
+
+Toggle "Use custom SMTP" and the host/port fields appear instantly with a smooth animation — no page reload. On the backend, hidden settings skip validation and save, so a required rule on a hidden field won't block the form.
+
+More examples:
+
+```php
+// Show when an enum matches a specific value
+(new Text(key: 'api_key', ...))->visibleWhen('provider', 'sendgrid'),
+
+// Show when an enum matches any of several values
+(new Text(key: 'webhook_url', ...))->visibleWhen('provider', ['sendgrid', 'mailgun']),
+
+// Hide when something is true (inverse)
+(new Text(key: 'basic_view', ...))->hiddenWhen('advanced_mode'),
+
+// Show when an array setting (MultiSelect, Tags) contains a specific item
+use Oulaa\Settings\Condition;
+(new Text(key: 'slack_webhook', ...))->when(Condition::contains('channels', 'slack')),
+```
+
+If all settings in a group are hidden, the group itself disappears too.
+
+---
+
+## Available Setting Types
+
+Every setting type shares these parameters:
 
 | Parameter | Type | Description |
 |---|---|---|
-| `key` | `string` | Unique identifier. Used as the database key and the HTML field name. |
-| `title` | `string` | Human-readable label shown in the UI. |
-| `description` | `?string` | Optional helper text shown below the field. |
-| `defaultValue` | varies | Value used when no stored value exists. |
-| `editable` | `bool` | If `false`, the setting cannot be changed via a request — only via direct PHP code. |
-| `isSensitive` | `bool` | If `true`, the setting is excluded from `toArray()` but included in `toUnsafeArray()`. Use for API keys and other values that should not reach customer-facing endpoints. |
-| `rules` | `array` | Standard Laravel validation rules run on every save. |
-
----
-
-## Setting Types
+| `key` | `string` | Unique identifier, used as database key and field name. |
+| `title` | `string` | Human-readable label. |
+| `description` | `?string` | Helper text below the field. |
+| `defaultValue` | varies | Fallback when no stored value exists. |
+| `editable` | `bool` | `false` makes it read-only. |
+| `isSensitive` | `bool` | `true` redacts the value in `toArray()` responses. |
+| `rules` | `array` | Laravel validation rules. |
 
 ### Boolean
 
-A toggle switch. Stored as `true` / `false`.
+Toggle switch. Stored as `true`/`false`.
 
 ```php
-new Boolean(
-    key: 'maintenance_mode',
-    title: 'Maintenance mode',
-    description: 'Prevent all non-admin access.',
-    defaultValue: false,
-    editable: true,
-    isSensitive: false,
-    rules: ['boolean'],
-)
+new Boolean(key: 'notifications', title: 'Email notifications', defaultValue: false, ...)
 ```
-
-**Always send an explicit value.** The included Vue component always sends `true` or `false` in the JSON payload, so no special handling is needed. If you are building your own form, ensure the boolean key is always present in the request — an absent key is treated as "no change", not `false`. The standard HTML approach is a hidden input paired with the checkbox:
-
-```html
-<input type="hidden" name="my_setting" value="0">
-<input type="checkbox" name="my_setting" value="1">
-```
-
----
 
 ### Text
 
-A single-line text input. Stored as a string.
+Single-line text input.
 
 ```php
-new Text(
-    key: 'site_name',
-    title: 'Site name',
-    description: null,
-    defaultValue: 'My App',
-    editable: true,
-    isSensitive: false,
-    placeholder: 'Your site name',
-    maxLength: 100,              // optional, updates validation automatically
-    rules: ['string', 'required'],
-)
+new Text(key: 'site_name', title: 'Site name', defaultValue: 'My App', placeholder: 'Enter name', maxLength: 100, ...)
 ```
 
-| Extra parameter | Type | Default | Description |
-|---|---|---|---|
-| `placeholder` | `?string` | `null` | Input placeholder text. |
-| `maxLength` | `?int` | `null` | Automatically adds a `max:N` rule and exposes `max_length` to the frontend. |
-
-Default rules: `['string', 'max:255']`. Specifying `maxLength` replaces the `max:` rule.
-
----
+Extra: `placeholder`, `maxLength`. Default rules: `['nullable', 'string', 'max:255']`.
 
 ### TextArea
 
-A multi-line text input. Otherwise identical to `Text`.
+Multi-line text input.
 
 ```php
-new TextArea(
-    key: 'bio',
-    title: 'About me',
-    description: 'Shown on your public profile.',
-    defaultValue: null,
-    editable: true,
-    isSensitive: false,
-    placeholder: 'Tell us about yourself...',
-    rows: 6,
-    maxLength: 500,
-    rules: ['string'],
-)
+new TextArea(key: 'bio', title: 'About', defaultValue: null, placeholder: '...', rows: 6, maxLength: 500, ...)
 ```
 
-| Extra parameter | Type | Default | Description |
-|---|---|---|---|
-| `placeholder` | `?string` | `null` | Textarea placeholder text. |
-| `rows` | `?int` | `null` | Number of visible rows (HTML `rows` attribute). |
-| `maxLength` | `?int` | `null` | Automatically adds a `max:N` rule. |
+Extra: `placeholder`, `rows`, `maxLength`. Default rules: `['nullable', 'string']`.
 
-Default rules: `['string']`.
+### Secret
 
----
+Masked input for API keys and tokens. The frontend renders a password field with a reveal toggle.
+
+```php
+new Secret(key: 'api_key', title: 'API Key', defaultValue: null, isSensitive: true, placeholder: 'sk-...', ...)
+```
+
+Extra: `placeholder`. Default rules: `['nullable', 'string', 'max:255']`.
+
+When `isSensitive: true` and the frontend sends `null` (because the value was redacted), `Secret` ignores the update and keeps the existing stored value.
+
+### Number
+
+Plain numeric input (not a slider).
+
+```php
+new Number(key: 'max_upload', title: 'Max upload size', defaultValue: 10, min: 1, max: 100, step: 0.1, suffix: 'MB', ...)
+```
+
+Extra: `min`, `max`, `step`, `placeholder`, `prefix` (e.g. `"$"`), `suffix` (e.g. `"MB"`).
 
 ### IntRange
 
-An integer slider with a fixed min/max range. Stored as an integer.
+Integer slider with min/max bounds.
 
 ```php
-new IntRange(
-    key: 'max_team_size',
-    title: 'Maximum team size',
-    description: null,
-    min: 1,
-    max: 50,
-    defaultValue: 10,
-    editable: true,
-    isSensitive: false,
-    minLabel: '1 person',   // optional label shown at the slider's left edge
-    maxLabel: '50 people',  // optional label shown at the slider's right edge
-    rules: [],
-)
+new IntRange(key: 'team_size', title: 'Max team size', min: 1, max: 50, defaultValue: 10, minLabel: '1', maxLabel: '50', ...)
 ```
 
-| Extra parameter | Type | Default | Description |
-|---|---|---|---|
-| `min` | `int` | required | Minimum allowed value. |
-| `max` | `int` | required | Maximum allowed value. |
-| `minLabel` | `?string` | `null` | Label rendered at the low end of the slider. |
-| `maxLabel` | `?string` | `null` | Label rendered at the high end of the slider. |
-
-`integer`, `min:N`, and `max:N` rules are added automatically. You cannot override them — any `min:`, `max:`, or `between:` rules you pass will be stripped and replaced.
-
----
+Extra: `min` (required), `max` (required), `minLabel`, `maxLabel`. Validation rules are added automatically.
 
 ### FloatRange
 
-A decimal slider with step control. Stored as a float.
+Decimal slider with step control.
 
 ```php
-new FloatRange(
-    key: 'tax_rate',
-    title: 'Tax rate',
-    description: null,
-    min: 0.0,
-    max: 1.0,
-    defaultValue: 0.2,
-    editable: true,
-    isSensitive: false,
-    step: 0.05,             // submitted values must land on step intervals from min
-    minLabel: '0%',
-    maxLabel: '100%',
-    rules: [],
-)
+new FloatRange(key: 'tax', title: 'Tax rate', min: 0.0, max: 1.0, defaultValue: 0.2, step: 0.05, ...)
 ```
 
-| Extra parameter | Type | Default | Description |
-|---|---|---|---|
-| `min` | `float` | required | Minimum allowed value. |
-| `max` | `float` | required | Maximum allowed value. |
-| `step` | `float` | `0.01` | Step increment. The validator enforces that submitted values are multiples of step from min. |
-| `minLabel` | `?string` | `null` | Label at the low end. |
-| `maxLabel` | `?string` | `null` | Label at the high end. |
+Extra: `min` (required), `max` (required), `step` (default `0.01`), `minLabel`, `maxLabel`.
 
-`numeric`, `min:N`, `max:N`, and a step validator are added automatically.
+### Color
 
----
+Hex color picker with optional palette restriction.
+
+```php
+new Color(key: 'brand', title: 'Brand color', defaultValue: '#4f46e5', allowAlpha: true, ...)
+
+// Or restrict to a palette:
+new Color(key: 'accent', title: 'Accent', defaultValue: '#ef4444', palette: ['#ef4444', '#3b82f6', '#22c55e'], ...)
+```
+
+Extra: `palette` (array of hex strings, or `null` for freeform), `allowAlpha` (allow `#rrggbbaa`).
+
+### Date
+
+Date or datetime picker. Stored as ISO strings.
+
+```php
+new Date(key: 'launch', title: 'Launch date', defaultValue: null, min: '2026-01-01', ...)
+
+// With time:
+new Date(key: 'maintenance', title: 'Maintenance window', defaultValue: null, includeTime: true, ...)
+```
+
+Extra: `includeTime`, `min`, `max`, `placeholder`.
 
 ### Enum
 
-A single-select dropdown. Value is stored as an `EnumOption` (serialized as `{value, title, description}`).
+Single-select dropdown.
 
 ```php
-new Enum(
-    key: 'theme',
-    title: 'Colour theme',
-    description: null,
-    defaultValue: null,
-    editable: true,
-    isSensitive: false,
-    options: [
-        new EnumOption('light', 'Light', 'A bright, clean look'),
-        new EnumOption('dark', 'Dark', 'Easy on the eyes'),
-        new EnumOption('system', 'System', 'Follow OS preference'),
-    ],
-    rules: [],
-)
+new Enum(key: 'theme', title: 'Theme', defaultValue: null, options: [
+    new EnumOption('light', 'Light', 'A bright look'),
+    new EnumOption('dark', 'Dark', 'Easy on the eyes'),
+], ...)
 ```
 
-`EnumOption` takes `(string $value, string $title, ?string $description)`. The `value` string is what gets stored and compared; `title` and `description` are display-only.
+`EnumOption(string $value, string $title, ?string $description)`. The `$value` is stored; `$title` and `$description` are display-only.
 
-**Duplicate option values** throw `InvalidArgumentException` at construction time.
+### MultiSelect
 
-**Stored value resolution:** When loading from the database, the stored `value` string is matched against the current `$options` array. If the stored value no longer exists in the options (e.g. after you rename or remove an option), the setting falls back to `defaultValue` and logs a warning. This means you can safely rename option titles or descriptions without data corruption, but removing a value that users have selected will silently reset those users to the default.
+Checkbox group for multiple selections. Stored as an array of strings.
 
----
+```php
+new MultiSelect(key: 'channels', title: 'Notifications', defaultValue: ['email'], options: [
+    new EnumOption('email', 'Email', null),
+    new EnumOption('sms', 'SMS', null),
+    new EnumOption('slack', 'Slack', null),
+], minSelections: 1, maxSelections: 3, ...)
+```
+
+Extra: `minSelections`, `maxSelections`.
+
+### Combobox
+
+Searchable single-select. Works with static options, server-side search, or both.
+
+```php
+// Static:
+new Combobox(key: 'country', title: 'Country', options: [...], placeholder: 'Search...', ...)
+
+// Server search:
+new Combobox(key: 'timezone', title: 'Timezone', placeholder: 'Search...', ...)
+    ->onSearch(function (string $query, string $key) {
+        // Return EnumOption[] matching the query
+    }, url: '/settings/search/timezone')
+```
+
+The `url` tells the frontend where to send search requests. Register the route:
+
+```php
+Route::get('settings/search/{key}', function (string $key, Request $request, SettingsService $service) {
+    $collection = $service->make(...mySettings());
+    $results = $collection->search($key, $request->query('query', ''));
+    return response()->json(array_map(fn(EnumOption $o) => $o->toArray(), $results));
+});
+```
+
+### Tags
+
+Free-form tag input. Tags are added with Enter, comma, or blur. Stored as an array of unique strings.
+
+```php
+// Free-form:
+new Tags(key: 'domains', title: 'Allowed domains', defaultValue: ['example.com'], maxTags: 10, ...)
+
+// With suggestions (autocomplete dropdown):
+new Tags(key: 'labels', title: 'Labels', defaultValue: ['bug'], suggestions: [
+    new EnumOption('bug', 'Bug', null),
+    new EnumOption('feature', 'Feature', null),
+], allowCustom: true, maxTags: 5, ...)
+```
+
+Extra: `placeholder`, `minTags`, `maxTags`, `suggestions` (EnumOption[]), `allowCustom` (default `true` — set to `false` to restrict to suggestions only).
 
 ### File
 
-File upload with optional MIME type filtering, file count, and size limits. Value is stored as a JSON array of file metadata; actual files live wherever your `onUpload` handler puts them.
+File upload with MIME filtering, file count, and size limits. You provide callbacks for storage:
 
 ```php
-new File(
-    key: 'avatar',
-    title: 'Profile photo',
-    description: 'Accepted: JPEG, PNG, WebP. Max 5MB.',
-    defaultValue: null,
-    editable: true,
-    isSensitive: false,
-    accept: ['image/jpeg', 'image/png', 'image/webp'],
-    maxFiles: 1,
-    maxSize: 5 * 1024 * 1024,   // 5MB in bytes; null = no limit
-    rules: [],
-)->onUpload(function (UploadedFile $file, string $key): StoredFile {
-    $path = $file->store('avatars', 'public');
-    return new StoredFile(
-        path: $path,
-        originalName: $file->getClientOriginalName(),
-        mime: $file->getMimeType(),
-        size: $file->getSize(),
-    );
-})->onDelete(function (StoredFile $file, string $key): void {
-    Storage::disk('public')->delete($file->path);
-})->onUrl(function (StoredFile $file, string $key): string {
-    return Storage::disk('public')->url($file->path);
-})
+use Oulaa\Settings\StoredFile;
+
+new File(key: 'avatar', title: 'Profile photo', defaultValue: null, accept: ['image/jpeg', 'image/png'], maxFiles: 1, maxSize: 5 * 1024 * 1024, ...)
+    ->onUpload(function (UploadedFile $file, string $key): StoredFile {
+        $path = $file->store('avatars', 'public');
+        return new StoredFile(
+            path: $path,
+            originalName: $file->getClientOriginalName(),
+            mime: $file->getMimeType(),
+            size: $file->getSize(),
+        );
+    })
+    ->onDelete(function (StoredFile $file, string $key): void {
+        Storage::disk('public')->delete($file->path);
+    })
+    ->onUrl(function (StoredFile $file, string $key): string {
+        return Storage::disk('public')->url($file->path);
+    })
 ```
 
-#### File callbacks
+Extra: `accept` (MIME array), `maxFiles`, `maxSize` (bytes).
 
-All three callbacks are optional, but `onUpload` is required whenever a user submits new files. Submitting files without a registered handler throws a `RuntimeException` immediately.
+Use the `MimeType` enum for cleaner accept lists:
 
-| Callback | Signature | Purpose |
+```php
+use Oulaa\Settings\MimeType;
+accept: [MimeType::PNG, MimeType::JPEG]
+// or:
+accept: MimeType::images()
+accept: MimeType::documents()
+```
+
+**Callbacks:**
+
+| Callback | When | Returns |
 |---|---|---|
-| `onUpload` | `(UploadedFile $file, string $key): StoredFile` | Stores the file and returns its metadata. Called once per file, in order. |
-| `onDelete` | `(StoredFile $file, string $key): void` | Deletes the file when it is removed by the user. Deferred until after the DB transaction commits, so a rollback will not delete files still referenced in the database. |
-| `onUrl` | `(StoredFile $file, string $key): string\|array` | Generates a public URL (or named URL map) for the file at serialisation time. Prefer this over embedding a URL in `StoredFile` from `onUpload`, so URLs always reflect the current `APP_URL` rather than one frozen at upload time. Return a `string` to set a single `url`; return an `array<string, string>` to set a named `urls` map (see [Multiple conversion URLs](#multiple-conversion-urls)). |
+| `onUpload` | A new file is submitted | `StoredFile` |
+| `onDelete` | A file is removed by the user | `void` (runs after DB commit) |
+| `onUrl` | Serializing for the frontend | `string` (single URL) or `array` (named URL map) |
 
-#### StoredFile
+`onUpload` is required when users submit files. `onDelete` and `onUrl` are optional.
 
-`StoredFile` is the value object returned by `onUpload` and stored in the database:
-
-```php
-new StoredFile(
-    path: 'avatars/abc123.jpg',       // server-generated storage path
-    originalName: 'my-photo.jpg',     // client-provided original filename
-    mime: 'image/jpeg',               // server-detected MIME type
-    size: 204800,                     // size in bytes
-)
-```
-
-The `path` is the authoritative field used for file management. Never derive it from user-supplied input. The package verifies that any path submitted by the client (e.g. "keep this file") was previously stored by this same setting — arbitrary paths are silently rejected.
-
-#### Example: Spatie Media Library
-
-If your project uses [Spatie Media Library](https://spatie.be/docs/laravel-medialibrary), store the media UUID in `meta` so `onDelete` and `onUrl` can look up the `Media` record without needing the original model in scope.
+**Spatie Media Library example:**
 
 ```php
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
-new File(
-    key: 'avatar',
-    title: 'Profile photo',
-    description: 'Accepted: JPEG, PNG, WebP. Max 5MB.',
-    defaultValue: null,
-    editable: true,
-    isSensitive: false,
-    accept: ['image/jpeg', 'image/png', 'image/webp'],
-    maxFiles: 1,
-    maxSize: 5 * 1024 * 1024,
-)->onUpload(function (UploadedFile $file, string $key) use ($user): StoredFile {
-    $media = $user->addMedia($file)
-        ->toMediaCollection('avatar');
-
-    return new StoredFile(
-        path: $media->getPath(),
-        originalName: $media->file_name,
-        mime: $media->mime_type,
-        size: $media->size,
-        meta: ['uuid' => $media->uuid],
-    );
-})->onDelete(function (StoredFile $file, string $key): void {
-    Media::where('uuid', $file->meta['uuid'])->first()?->delete();
-})->onUrl(function (StoredFile $file, string $key): string {
-    return Media::where('uuid', $file->meta['uuid'])->first()?->getUrl() ?? '';
-})
+new File(key: 'avatar', ...)
+    ->onUpload(function (UploadedFile $file, string $key) use ($user): StoredFile {
+        $media = $user->addMedia($file)->toMediaCollection('avatar');
+        return new StoredFile(
+            path: $media->getPath(),
+            originalName: $media->file_name,
+            mime: $media->mime_type,
+            size: $media->size,
+            meta: ['uuid' => $media->uuid],
+        );
+    })
+    ->onDelete(fn(StoredFile $file) => Media::where('uuid', $file->meta['uuid'])->first()?->delete())
+    ->onUrl(function (StoredFile $file): array {
+        $media = Media::where('uuid', $file->meta['uuid'])->first();
+        return [
+            'original' => $media?->getUrl() ?? '',
+            'mobile'   => $media?->getUrl('mobile') ?? '',
+        ];
+    })
 ```
 
-The `$user` is captured in `onUpload` where the model is already available. The delete and URL handlers look up the `Media` record by UUID from `$file->meta` — no model dependency required.
+When `onUrl` returns an array, the serialized file includes a `urls` map instead of a single `url`.
 
-#### Multiple conversion URLs
+### Image
 
-When using Spatie's [media conversions](https://spatie.be/docs/laravel-medialibrary/working-with-media-library/defining-conversions) (e.g. for responsive images or device-targeted variants), return an associative array from `onUrl` instead of a string. The package will serialize it as a `urls` map rather than a single `url`:
+Specialised `File` for single-image uploads with dimension constraints and client-side cropping. Extends `File` with `maxFiles` fixed to 1.
 
 ```php
-// In your model:
-public function registerMediaConversions(?Media $media = null): void
-{
-    $this->addMediaConversion('mobile')->width(480)->nonQueued();
-    $this->addMediaConversion('desktop')->width(1280)->nonQueued();
-}
-
-// In your setting definition:
-->onUrl(function (StoredFile $file, string $key): array {
-    $media = Media::where('uuid', $file->meta['uuid'])->first();
-    return [
-        'original' => $media?->getUrl() ?? '',
-        'mobile'   => $media?->getUrl('mobile') ?? '',
-        'desktop'  => $media?->getUrl('desktop') ?? '',
-    ];
-})
+new Image(key: 'logo', title: 'Logo', defaultValue: null, minWidth: 200, maxWidth: 1920, aspectRatio: 2/1, maxSize: 2 * 1024 * 1024, ...)
+    ->onUpload(...)
+    ->onDelete(...)
+    ->onUrl(...)
 ```
 
-The serialised file will include a `urls` object instead of a `url` string:
+Extra: `minWidth`, `maxWidth`, `minHeight`, `maxHeight`, `aspectRatio` (width/height, e.g. `16/9`). Accept defaults to common image types. The aspect ratio is enforced client-side by a crop tool and validated server-side with a 1% tolerance for rounding.
 
-```json
-{
-  "path": "...",
-  "mime": "image/jpeg",
-  "size": 204800,
-  "original_name": "photo.jpg",
-  "urls": {
-    "original": "https://example.com/media/1/photo.jpg",
-    "mobile":   "https://example.com/media/1/conversions/photo-mobile.jpg",
-    "desktop":  "https://example.com/media/1/conversions/photo-desktop.jpg"
-  }
-}
+**Required setup** — Image has two extra steps compared to other types:
+
+1. Install cropperjs (used for client-side cropping):
+
+```bash
+npm install cropperjs
 ```
 
-> **Note:** If your conversions are queued (the default), they will not be ready immediately after upload. Use `->nonQueued()` on conversions used in settings, or handle the missing conversion gracefully with a fallback to `getUrl()`.
+2. Register the Image component manually. It's excluded from `registerComponents()` so projects that don't use it don't need cropperjs as a dependency:
 
+```js
+import { registerComponents, registerComponent } from './vendor/oulaa/settings/components.js';
+import ImageComponent from './vendor/oulaa/settings/components/Image.vue';
+
+const app = createApp(App);
+registerComponents(app);
+registerComponent('image', ImageComponent);
+app.mount('#app');
+```
+
+Cropperjs is loaded dynamically (only when the crop modal opens), so it won't affect bundle size for pages that don't trigger cropping.
+
+### Info
+
+A non-interactive informational block. No value, no input, no persistence — just a heading and optional description displayed inline with settings.
+
+```php
+new Info(key: 'profile_info', title: 'Profile Settings', description: 'These settings are visible to other users.')
+```
+
+Useful for adding section headings or contextual notices without using a full group.
 
 ---
 
-#### File-specific behaviour
+## Conditional Visibility Reference
 
-**Absence from request:** A missing file key in the request means "no change" — existing files are kept. This matches the typical multipart form behaviour where a file input with no selection sends nothing. To remove all files, the frontend must send an explicit empty array for the key (the included Vue component does this automatically).
+### visibleWhen / hiddenWhen
 
-**MIME validation:** The `accept` list is validated server-side using PHP's `finfo` (content-based detection), not the browser-reported MIME type or file extension. The Vue component also filters on the client side for UX, but that filtering can be spoofed and is not the security boundary.
+| Call | Visible when... |
+|---|---|
+| `->visibleWhen('key')` | Referenced setting is truthy |
+| `->visibleWhen('key', 'value')` | Equals the value |
+| `->visibleWhen('key', ['a', 'b'])` | Matches any in the array |
+| `->hiddenWhen('key')` | Referenced setting is truthy (hides) |
+| `->hiddenWhen('key', 'value')` | Equals the value (hides) |
+| `->hiddenWhen('key', ['a', 'b'])` | Matches any in the array (hides) |
 
-**Extra parameters:**
+### Condition class (for ->when())
 
-| Parameter | Type | Default | Description |
+For advanced operators, pass a `Condition` directly:
+
+```php
+use Oulaa\Settings\Condition;
+
+(new Text(...))->when(Condition::contains('channels', 'slack'));
+```
+
+| Factory | True when... |
+|---|---|
+| `Condition::equals($key, $value)` | Setting equals the value |
+| `Condition::notEquals($key, $value)` | Does not equal |
+| `Condition::in($key, $values)` | Is one of the values |
+| `Condition::notIn($key, $values)` | Is not one of the values |
+| `Condition::truthy($key)` | Non-null, non-empty, non-zero, non-empty-array |
+| `Condition::falsy($key)` | Null, empty, zero, or empty array |
+| `Condition::contains($key, $item)` | Array setting contains the item |
+| `Condition::notContains($key, $item)` | Array setting does not contain the item |
+
+**How it works:** Conditions are serialized to JSON and evaluated client-side for instant reactivity. On the backend, settings with unmet conditions are skipped during validation and save. Empty arrays are treated as falsy on both sides (consistent with PHP's `empty([])`).
+
+---
+
+## Frontend
+
+### Settings component
+
+The `<SettingsComponent>` renders a complete settings form:
+
+```vue
+<SettingsComponent
+    :initial-settings="page.props.settings"
+    :layout="page.props.layout"
+    endpoint="/settings"
+    @saved="handleSaved"
+    @error="handleError"
+>
+    <template #actions="{ save, isLoading }">
+        <button @click="save" :disabled="isLoading">
+            {{ isLoading ? 'Saving...' : 'Save' }}
+        </button>
+    </template>
+</SettingsComponent>
+```
+
+| Prop | Type | Default | Description |
 |---|---|---|---|
-| `accept` | `?array` | `null` | Allowed MIME types. `null` accepts any type. |
-| `maxFiles` | `int` | `1` | Maximum number of files. The Vue component enforces this client-side too. |
-| `maxSize` | `?int` | `null` | Maximum file size in bytes per file. `null` allows any size. |
+| `initialSettings` | `Object` | required | The `settings` object from `toUnsafeArray()`. |
+| `layout` | `Array` | `null` | The `layout` array from `toUnsafeArray()`. Required when using groups. |
+| `endpoint` | `string` | `'/settings'` | POST endpoint. |
+| `saveButtonText` | `string` | `'Save'` | Save button label. |
+| `showSaveButton` | `boolean` | `true` | Set `false` to use your own save button via the `#actions` slot. |
+
+**Events:** `saved`, `error`, `update`, `beforeSave`.
+
+**Slots:**
+- `#actions` — Replace the save button. Receives `{ save, isLoading, isSaved }`.
+- `#unknown-type` — Fallback for unrecognised types. Receives `{ setting }`.
+- `#group-{id}` — Override a specific group's rendering. Receives `{ group, settings, isLoading }`.
+
+### useSettings composable
+
+For full control over the UI:
+
+```js
+import { useSettings } from './vendor/oulaa/settings/useSettings.js';
+
+const { settings, errors, isLoading, isSaved, layout, save, updateSetting, resetSetting, resetAll } = useSettings(
+    pageProps.settings,
+    '/settings',
+);
+```
+
+Call `updateSetting(key, value)` on change, then `await save()` to POST. The composable handles `multipart/form-data` automatically when file settings are present.
+
+### Global registration
+
+```js
+import { registerComponents } from './vendor/oulaa/settings/components.js';
+
+const app = createApp(App);
+registerComponents(app);  // registers oulaa-boolean, oulaa-text, oulaa-settings, etc.
+app.mount('#app');
+```
+
+### Inertia integration
+
+```php
+// Controller
+return inertia('Settings')->with(
+    $service->make(...mySettings())->toUnsafeArray()
+);
+```
+
+This merges `settings`, `errors`, `saved`, and `layout` (when groups are used) into the page props.
+
+---
+
+## Sensitive Settings
+
+`isSensitive: true` controls serialization:
+
+- **`toArray()`** — setting is present but `value` and `default_value` are `null`. Safe for customer-facing responses.
+- **`toUnsafeArray()`** — real values included. Use for admin responses.
+
+**Important:** Use `toUnsafeArray()` for the POST response so the frontend receives real values back after save. Using `toArray()` would send `null` for sensitive settings, causing the frontend to re-submit `null` on the next save (which triggers validation errors for required fields or accidentally wipes Secret values).
 
 ---
 
 ## Validation
 
-Each setting runs Laravel validation rules on every `setValue()` call and again on `save()`. Errors are collected per key and exposed via `$collection->errors` and `$collection->hasErrors()`.
+Each setting validates on every `setValue()` call. Errors are collected per key:
 
 ```php
 $collection = $service->make(...mySettings())->parseRequest($request);
@@ -442,166 +629,43 @@ $collection->save();
 return response()->json($collection->toUnsafeArray());
 ```
 
-The response shape from `toUnsafeArray()` is always:
+Response shape:
 
 ```json
 {
-    "settings": { "key": { ...setting fields... }, ... },
-    "errors": { "key": ["error message", ...], ... },
-    "saved": true
+    "settings": { ... },
+    "errors": { "key": ["error message"] },
+    "saved": true,
+    "layout": [...]
 }
-```
-
----
-
-## Sensitive Settings
-
-Setting `isSensitive: true` controls whether a setting is included in `toArray()` responses.
-
-- `toArray()` — silently excludes sensitive settings. Safe to use in customer-facing responses.
-- `toUnsafeArray()` — includes all settings. Use this in admin/backend responses where credentials are intentionally exposed.
-
-```php
-// Admin panel — show everything including API keys
-return response()->json($collection->toUnsafeArray());
-
-// Customer-facing — only non-sensitive settings are included
-return response()->json($collection->toArray());
-```
-
-This lets you define a mixed collection once (e.g. a payment processor with both credentials and an `is_enabled` toggle) and control what each endpoint sees purely at the serialisation call, without manually filtering arrays.
-
----
-
-## Non-Editable Settings
-
-Setting `editable: false` means the value can be read and displayed but not changed via a request. Calling `setValue()` on a non-editable setting throws `InvalidSettingState`. The Vue component also disables the input.
-
-Use this to display read-only information in a settings panel (e.g. a plan name derived from elsewhere, or a computed value) without making it submittable.
-
----
-
-## Frontend / Vue Components
-
-### Drop-in component
-
-The quickest integration. The `<Settings>` component renders the full settings form with a save button:
-
-```vue
-<script setup>
-import Settings from '@/js/vendor/oulaa/settings/components/Settings.vue';
-</script>
-
-<template>
-    <Settings
-        :initial-settings="$page.props.settings"
-        endpoint="/settings"
-        save-button-text="Save changes"
-        @saved="onSaved"
-        @error="onError"
-    />
-</template>
-```
-
-Props:
-
-| Prop | Type | Default | Description |
-|---|---|---|---|
-| `initialSettings` | `Object` | required | The `settings` object from `toUnsafeArray()`. |
-| `endpoint` | `string` | `'/settings'` | POST endpoint to save to. |
-| `saveButtonText` | `string` | `'Save'` | Label for the save button. |
-| `showSaveButton` | `boolean` | `true` | Hide the built-in save button if you want to place your own. |
-
-Events: `saved`, `error`, `update`, `beforeSave`.
-
-Slots:
-- `#actions` — Replace the save button area entirely. Receives `{ save, isLoading, isSaved }`.
-- `#unknown-type` — Fallback for unrecognised setting types. Receives `{ setting }`.
-
-The component also exposes `{ settings, errors, isLoading, isSaved, updateSetting, save }` via `defineExpose` for parent access via a template ref.
-
-### Custom UI with `useSettings`
-
-If you want full control over the UI, use the `useSettings` composable directly:
-
-```js
-import { useSettings } from '@/js/vendor/oulaa/settings/useSettings.js';
-
-const { settings, errors, isLoading, isSaved, save, updateSetting } = useSettings(
-    initialSettings,   // from page props
-    '/settings',       // POST endpoint
-);
-```
-
-Call `updateSetting(key, value)` when a field changes, then `await save()` to POST. The composable handles JSON vs. `multipart/form-data` automatically — if any setting has type `file`, it uses form data.
-
-`save()` returns `{ success: boolean, settings?, errors?, error?, message? }`.
-
-### Global component registration
-
-Register all components globally in your `app.js` instead of importing them individually:
-
-```js
-import { registerComponents } from '@/js/vendor/oulaa/settings/components.js';
-
-const app = createApp(App);
-registerComponents(app);  // registers oulaa-boolean, oulaa-text, etc.
-app.mount('#app');
-```
-
-### Passing settings from the controller
-
-With Inertia:
-
-```php
-return inertia('Settings')->with(
-    $service->make(...mySettings())->toUnsafeArray()
-);
-```
-
-This merges `settings`, `errors`, and `saved` into the page props. In the component:
-
-```vue
-<Settings :initial-settings="$page.props.settings" />
 ```
 
 ---
 
 ## Custom Model
 
-By default the package uses its own `Oulaa\Settings\Models\Setting` model. To use your own:
+Override the Eloquent model used for persistence:
 
 ```php
-// config/oulaa.php
+// config/oulaa.php (publish with: php artisan vendor:publish --tag=config)
 return [
     'setting_model' => App\Models\Setting::class,
 ];
 ```
 
-Requirements for the custom model:
-- Must extend `Illuminate\Database\Eloquent\Model`
-- Must be `fillable` for `key`, `value`, and `type`
-- The `settings` table (or equivalent) must have `key` (unique string), `value` (JSON/text), and `type` (string) columns
-
-If your model casts `value` to `array`/`json`, the repository detects this and skips its own JSON decode — you do not need to do anything special.
+Your model must be fillable for `key`, `value`, `type` and the table needs those columns (with `key` unique and `value` as JSON/text).
 
 ---
 
-## Long-Running Processes
+## Long-Running Processes (Octane / Queues)
 
-The `SettingRepository` is a singleton. It loads all settings from the database once per request lifecycle and caches them in memory. In normal PHP-FPM applications this cache is discarded naturally at the end of each request.
-
-In **Octane** or **queue workers** the process persists across multiple requests, so you must flush the cache manually to avoid serving stale values:
+The package caches all settings in memory per request. The service provider automatically flushes the cache on Octane's `RequestTerminated` event. For queue workers or other contexts, flush manually:
 
 ```php
-// In an Octane request lifecycle hook:
-$service->flush();
-
-// Or directly on the repository:
 app(SettingRepository::class)->flush();
 ```
 
-`SettingCollection::save()` calls `flush()` automatically, so reads after a save within the same request will always see the fresh values.
+`save()` flushes automatically, so reads after a save always return fresh values.
 
 ---
 
@@ -609,7 +673,7 @@ app(SettingRepository::class)->flush();
 
 | Exception | When |
 |---|---|
-| `InvalidSettingState` | A value fails validation, or a non-editable setting is modified. |
-| `SettingConfigurationException` | The stored `type` for a key doesn't match the PHP class being saved — indicates a code/data mismatch (e.g. a type was renamed between deploys). |
-| `RuntimeException` | Files submitted to a `File` setting without an `onUpload` handler, or the handler returned a non-`StoredFile`. |
-| `InvalidArgumentException` | Duplicate setting keys in a collection, or duplicate option values in an `Enum`. |
+| `InvalidSettingState` | Validation failure, non-editable modification, or saving with errors. |
+| `SettingConfigurationException` | Stored type doesn't match the PHP class (code/data mismatch between deploys). |
+| `RuntimeException` | File submitted without an `onUpload` handler. |
+| `InvalidArgumentException` | Duplicate keys, duplicate option values, or `min > max`. |

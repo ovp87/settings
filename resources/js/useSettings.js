@@ -35,6 +35,7 @@ export function useSettings(initialSettings = {}, endpoint = '/settings', httpCl
     const errors = ref({});
     const isLoading = ref(false);
     const isSaved = ref(false);
+    const layout = ref(null);
 
     /**
      * Update a single setting value
@@ -241,6 +242,7 @@ export function useSettings(initialSettings = {}, endpoint = '/settings', httpCl
         errors,
         isLoading,
         isSaved,
+        layout,
 
         // Actions
         updateSetting,

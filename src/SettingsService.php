@@ -16,9 +16,9 @@ class SettingsService
      */
     public function __construct(protected SettingRepository $repository) {}
 
-    public function make(Setting ...$settings): SettingCollection
+    public function make(Setting|Group ...$items): SettingCollection
     {
-        return new SettingCollection(...$settings);
+        return SettingCollection::fromItems(...$items);
     }
 
     /**

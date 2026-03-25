@@ -18,18 +18,69 @@ class SettingCollection implements Arrayable
     private(set) array $errors = [];
     private(set) bool $saved = false;
 
+    /** @var array Layout descriptors for frontend rendering */
+    private array $layout = [];
+
     public function __construct(Setting ...$settings)
     {
         foreach ($settings as $setting) {
-            if (isset($this->settings[$setting->key])) {
-                throw new \InvalidArgumentException("Duplicate setting key '{$setting->key}'.");
-            }
-            $this->settings[$setting->key] = $setting;
-            // Pre-populate errors so the shape is consistent before any setValues() call.
-            // Without this, $errors starts as [] (array) and only becomes {key: []} after
-            // setValues() runs, which causes frontend code to see undefined for error keys.
-            $this->errors[$setting->key] = [];
+            $this->registerSetting($setting);
         }
+
+        // Build a flat layout when constructed directly with settings
+        $this->layout = array_map(
+            fn(Setting $s) => ['type' => 'setting', 'key' => $s->key],
+            array_values($this->settings)
+        );
+    }
+
+    /**
+     * Create a collection from a mix of Settings and Groups.
+     */
+    public static function fromItems(Setting|Group ...$items): self
+    {
+        $instance = new self();
+
+        foreach ($items as $item) {
+            if ($item instanceof Setting) {
+                $instance->registerSetting($item);
+                $instance->layout[] = ['type' => 'setting', 'key' => $item->key];
+            } elseif ($item instanceof Group) {
+                foreach ($item->flattenSettings() as $setting) {
+                    $instance->registerSetting($setting);
+                }
+                $instance->layout[] = $item->toArray();
+            }
+        }
+
+        return $instance;
+    }
+
+    private function registerSetting(Setting $setting): void
+    {
+        if (isset($this->settings[$setting->key])) {
+            throw new \InvalidArgumentException("Duplicate setting key '{$setting->key}'.");
+        }
+        $this->settings[$setting->key] = $setting;
+        $this->errors[$setting->key] = [];
+    }
+
+    /**
+     * Check whether a setting is currently visible based on its condition.
+     */
+    public function isVisible(string $key): bool
+    {
+        $setting = $this->settings[$key] ?? null;
+        if ($setting === null || $setting->condition === null) {
+            return true;
+        }
+
+        $dependsOn = $setting->condition->key;
+        if (! isset($this->settings[$dependsOn])) {
+            return true;
+        }
+
+        return $setting->condition->evaluate($this->settings[$dependsOn]->value);
     }
 
     public function setValue(string $key, $value): static
@@ -56,12 +107,8 @@ class SettingCollection implements Arrayable
     /**
      * Apply a batch of key → value pairs to the collection in one call.
      *
-     * Note: this method resets $this->errors at the start of each call so
-     * that stale errors from a previous setValues() attempt are not carried
-     * forward. This differs from setValue(), which only sets errors for the
-     * single key it touches. Keep this in mind if you mix both methods on the
-     * same collection instance — a subsequent setValues() call will clear any
-     * per-key errors written by earlier setValue() calls.
+     * Settings with unmet conditions are skipped — they keep their current
+     * value and are not validated, matching the "invisible = not submitted" UX.
      */
     public function setValues(array $keyValuePairs): static
     {
@@ -69,6 +116,14 @@ class SettingCollection implements Arrayable
 
         foreach ($this->settings as $key => $setting) {
             $this->saved = false;
+
+            // Skip invisible settings — treat them as if they weren't in the request
+            if (! $this->isVisible($key)) {
+                $setting->validState = true;
+                $setting->errors = [];
+                $this->errors[$key] = [];
+                continue;
+            }
 
             if (array_key_exists($key, $keyValuePairs)) {
                 try {
@@ -97,16 +152,7 @@ class SettingCollection implements Arrayable
     }
 
     /**
-     * Persist all editable settings. Throws if the collection has validation errors —
-     * call hasErrors() first, or check $this->errors after setValues()/parseRequest().
-     *
-     * Recommended controller pattern:
-     *
-     *   $collection->parseRequest();
-     *   if (! $collection->hasErrors()) {
-     *       $collection->save();
-     *   }
-     *   return response()->json($collection->toUnsafeArray());
+     * Persist all editable, visible settings.
      *
      * @throws InvalidSettingState when validation errors are present
      * @throws Throwable on database failure
@@ -119,12 +165,8 @@ class SettingCollection implements Arrayable
 
         DB::transaction(function () {
             /** @var Setting $setting */
-            foreach ($this->settings as $setting) {
-                if ($setting->editable) {
-                    // Setting::save() is deliberately defensive — it re-checks editable
-                    // and validState so individual settings can be saved standalone
-                    // without a collection. The hasErrors() guard above is the primary
-                    // gate; these inner checks are a safety net for standalone callers.
+            foreach ($this->settings as $key => $setting) {
+                if ($setting->editable && $this->isVisible($key)) {
                     $setting->save();
                 }
             }
@@ -163,11 +205,17 @@ class SettingCollection implements Arrayable
             }
         }
 
-        return [
+        $data = [
             'settings' => $settings,
             'errors' => $this->errors,
             'saved' => $this->saved,
         ];
+
+        if (! empty($this->layout)) {
+            $data['layout'] = $this->layout;
+        }
+
+        return $data;
     }
 
     /**
