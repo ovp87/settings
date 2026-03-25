@@ -562,8 +562,46 @@ The `<SettingsComponent>` renders a complete settings form:
 
 **Slots:**
 - `#actions` — Replace the save button. Receives `{ save, isLoading, isSaved }`.
+- `#group-header-{id}` — Customise a group's title and description. Receives `{ group }`.
+- `#group-{id}` — Override a group's entire rendering (header + body). Receives `{ group, settings, isLoading }`.
 - `#unknown-type` — Fallback for unrecognised types. Receives `{ setting }`.
-- `#group-{id}` — Override a specific group's rendering. Receives `{ group, settings, isLoading }`.
+
+#### Custom save button
+
+```vue
+<SettingsComponent :initial-settings="..." :layout="..." endpoint="/settings">
+    <template #actions="{ save, isLoading }">
+        <button
+            @click="save"
+            :disabled="isLoading"
+            class="bg-indigo-600 rounded-md text-white px-4 py-2 my-4 hover:bg-indigo-700 disabled:opacity-50"
+        >
+            {{ isLoading ? 'Saving...' : 'Save' }}
+        </button>
+    </template>
+</SettingsComponent>
+```
+
+#### Custom group header
+
+Add an icon, badge, or any markup to a specific group's header without replacing the group body:
+
+```vue
+<SettingsComponent :initial-settings="..." :layout="..." endpoint="/settings">
+    <template #group-header-integrations="{ group }">
+        <legend class="flex items-center gap-2 px-2 text-sm font-medium text-gray-900">
+            <BoltIcon class="size-4 text-gray-400" />
+            {{ group.title }}
+            <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700">
+                Requires API access
+            </span>
+        </legend>
+        <p v-if="group.description" class="text-sm text-gray-500 mb-4">
+            {{ group.description }}
+        </p>
+    </template>
+</SettingsComponent>
+```
 
 ### useSettings composable
 

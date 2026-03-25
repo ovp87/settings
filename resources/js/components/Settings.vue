@@ -183,12 +183,14 @@ defineExpose({
             <template v-else-if="item.type === 'group' && isGroupVisible(item)">
                 <slot :name="`group-${item.id}`" :group="item" :settings="settings" :is-loading="isLoading">
                     <fieldset class="border border-gray-200 rounded-lg p-4">
-                        <legend v-if="item.title" class="px-2 text-sm font-medium text-gray-900">
-                            {{ item.title }}
-                        </legend>
-                        <p v-if="item.description" class="text-sm text-gray-500 mb-4">
-                            {{ item.description }}
-                        </p>
+                        <slot :name="`group-header-${item.id}`" :group="item">
+                            <legend v-if="item.title" class="px-2 text-sm font-medium text-gray-900">
+                                {{ item.title }}
+                            </legend>
+                            <p v-if="item.description" class="text-sm text-gray-500 mb-4">
+                                {{ item.description }}
+                            </p>
+                        </slot>
                         <div class="gap-y-6 grid">
                             <template v-for="child in item.children" :key="child.key || child.id">
                                 <Transition
