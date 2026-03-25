@@ -61,11 +61,17 @@ test('toArray returns expected structure', function () {
     ]);
 });
 
-test('equals uses loose comparison', function () {
-    // "1" == 1 should be true with loose comparison
+test('equals uses strict comparison', function () {
+    // "1" !== 1 with strict comparison
     $condition = Condition::equals('key', 1);
 
-    expect($condition->evaluate('1'))->toBeTrue();
+    expect($condition->evaluate('1'))->toBeFalse();
+    expect($condition->evaluate(1))->toBeTrue();
+
+    // 0 !== 'false' with strict comparison (was true with loose)
+    $condition2 = Condition::equals('key', 0);
+    expect($condition2->evaluate('false'))->toBeFalse();
+    expect($condition2->evaluate(0))->toBeTrue();
 });
 
 test('contains evaluates correctly for arrays', function () {

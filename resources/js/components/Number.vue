@@ -41,8 +41,8 @@ function onInput() {
         </label>
 
         <div class="mt-2">
-            <div class="flex items-stretch rounded-md outline-1 -outline-offset-1 outline-gray-300 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-indigo-600"
-                 :class="{ 'bg-indigo-100': !canEdit }">
+            <div class="flex items-stretch rounded-md outline-1 -outline-offset-1 outline-gray-300 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-[var(--settings-accent-600)]"
+                 :class="{ 'bg-[var(--settings-accent-100)]': !canEdit }">
                 <span
                     v-if="setting.prefix"
                     class="flex items-center pl-3 text-gray-500 sm:text-sm"

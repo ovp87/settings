@@ -284,6 +284,36 @@ test('multiple updateOrCreate calls maintain correct state', function () {
     expect($final->value)->toBe('value2');
 });
 
+test('get returns stored value', function () {
+    Setting::create(['key' => 'name', 'value' => 'My App', 'type' => 'text']);
+
+    expect($this->repository->get('name'))->toBe('My App');
+});
+
+test('get returns default when key does not exist', function () {
+    expect($this->repository->get('missing', 'fallback'))->toBe('fallback');
+});
+
+test('get returns null when key does not exist and no default', function () {
+    expect($this->repository->get('missing'))->toBeNull();
+});
+
+test('get returns stored value even when default is provided', function () {
+    Setting::create(['key' => 'name', 'value' => 'Stored', 'type' => 'text']);
+
+    expect($this->repository->get('name', 'Default'))->toBe('Stored');
+});
+
+test('setting helper returns stored value', function () {
+    Setting::create(['key' => 'site_name', 'value' => 'Test Site', 'type' => 'text']);
+
+    expect(setting('site_name'))->toBe('Test Site');
+});
+
+test('setting helper returns default when key missing', function () {
+    expect(setting('missing_key', 'fallback'))->toBe('fallback');
+});
+
 test('concurrent keys are stored independently', function () {
     $this->repository->updateOrCreate('key1', 'value1', 'text');
     $this->repository->updateOrCreate('key2', 'value2', 'text');

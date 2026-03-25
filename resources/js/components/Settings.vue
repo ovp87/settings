@@ -133,7 +133,7 @@ defineExpose({
 </script>
 
 <template>
-    <div class="gap-y-6 grid">
+    <div class="gap-y-6 grid settings-root">
         <!-- Error Boundary Display -->
         <div v-if="renderError" class="bg-red-50 border border-red-200 rounded p-4 mb-4" role="alert">
             <strong class="text-red-800">Error rendering settings:</strong>
@@ -146,10 +146,10 @@ defineExpose({
             <template v-if="item.type === 'setting' && settings[item.key]">
                 <Transition
                     v-if="settings[item.key].condition"
-                    enter-active-class="oulaa-reveal-enter-active"
-                    leave-active-class="oulaa-reveal-leave-active"
-                    enter-from-class="oulaa-reveal-enter-from"
-                    leave-to-class="oulaa-reveal-leave-to"
+                    enter-active-class="settings-reveal-enter-active"
+                    leave-active-class="settings-reveal-leave-active"
+                    enter-from-class="settings-reveal-enter-from"
+                    leave-to-class="settings-reveal-leave-to"
                 >
                     <div v-if="isSettingVisible(item.key)">
                         <component
@@ -195,10 +195,10 @@ defineExpose({
                             <template v-for="child in item.children" :key="child.key || child.id">
                                 <Transition
                                     v-if="child.type === 'setting' && settings[child.key]?.condition"
-                                    enter-active-class="oulaa-reveal-enter-active"
-                                    leave-active-class="oulaa-reveal-leave-active"
-                                    enter-from-class="oulaa-reveal-enter-from"
-                                    leave-to-class="oulaa-reveal-leave-to"
+                                    enter-active-class="settings-reveal-enter-active"
+                                    leave-active-class="settings-reveal-leave-active"
+                                    enter-from-class="settings-reveal-enter-from"
+                                    leave-to-class="settings-reveal-leave-to"
                                 >
                                     <div v-if="isSettingVisible(child.key) && settings[child.key]">
                                         <component
@@ -239,6 +239,8 @@ defineExpose({
                 v-if="showSaveButton"
                 @click="saveSettings"
                 :disabled="isLoading"
+                class="rounded-md px-4 py-2 text-sm font-medium text-white transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+                :style="{ backgroundColor: 'var(--settings-accent-600)' }"
             >
                 {{ isLoading ? 'Saving...' : saveButtonText }}
             </button>
@@ -247,21 +249,31 @@ defineExpose({
 </template>
 
 <style>
-.oulaa-reveal-enter-active,
-.oulaa-reveal-leave-active {
+.settings-root {
+    --settings-accent-50: #fafafa;
+    --settings-accent-100: #f4f4f5;
+    --settings-accent-200: #e4e4e7;
+    --settings-accent-400: #a1a1aa;
+    --settings-accent-500: #71717a;
+    --settings-accent-600: #52525b;
+    --settings-accent-700: #3f3f46;
+}
+
+.settings-reveal-enter-active,
+.settings-reveal-leave-active {
     display: grid;
     grid-template-rows: 1fr;
     transition: grid-template-rows 200ms ease, opacity 200ms ease;
 }
 
-.oulaa-reveal-enter-from,
-.oulaa-reveal-leave-to {
+.settings-reveal-enter-from,
+.settings-reveal-leave-to {
     grid-template-rows: 0fr;
     opacity: 0;
 }
 
-.oulaa-reveal-enter-active > *,
-.oulaa-reveal-leave-active > * {
+.settings-reveal-enter-active > *,
+.settings-reveal-leave-active > * {
     overflow: hidden;
 }
 </style>

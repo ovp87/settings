@@ -182,7 +182,7 @@ describe('MultiSelect Component', () => {
         });
 
         const labels = wrapper.findAll('label.flex');
-        expect(labels[0].classes()).toContain('border-indigo-600');
-        expect(labels[1].classes()).not.toContain('border-indigo-600');
+        expect(labels[0].classes()).toContain('border-[var(--settings-accent-600)]');
+        expect(labels[1].classes()).not.toContain('border-[var(--settings-accent-600)]');
     });
 });

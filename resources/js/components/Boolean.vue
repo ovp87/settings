@@ -50,10 +50,10 @@ function onChange(e) {
         </span>
         <div
             :class="{
-                'bg-indigo-100 cursor-not-allowed pointer-events-none': !canEdit,
-                'has-checked:bg-indigo-600 cursor-pointer': canEdit
+                'bg-[var(--settings-accent-100)] cursor-not-allowed pointer-events-none': !canEdit,
+                'has-checked:bg-[var(--settings-accent-600)] cursor-pointer': canEdit
             }"
-            class="group relative inline-flex w-11 shrink-0 rounded-full bg-gray-200 p-0.5 inset-ring inset-ring-gray-900/5 outline-offset-2 outline-indigo-600 transition-colors duration-200 ease-in-out has-focus-visible:outline-2"
+            class="group relative inline-flex w-11 shrink-0 rounded-full bg-gray-200 p-0.5 inset-ring inset-ring-gray-900/5 outline-offset-2 outline-[var(--settings-accent-600)] transition-colors duration-200 ease-in-out has-focus-visible:outline-2"
             role="presentation"
         >
             <span class="size-5 rounded-full bg-white shadow-xs ring-1 ring-gray-900/5 transition-transform duration-200 ease-in-out group-has-checked:translate-x-5"></span>

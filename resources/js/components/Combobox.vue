@@ -31,7 +31,7 @@ const selected = ref(null);
 const query = ref('');
 const remoteOptions = ref([]);
 const isSearching = ref(false);
-let debounceTimer = null;
+const debounceTimer = ref(null);
 
 const findOption = (value) => {
     if (!value) return null;
@@ -100,14 +100,14 @@ function onQueryChange(e) {
 
     if (!isRemote.value) return;
 
-    clearTimeout(debounceTimer);
+    clearTimeout(debounceTimer.value);
     if (query.value.length === 0) {
         remoteOptions.value = [];
         isSearching.value = false;
         return;
     }
     isSearching.value = true;
-    debounceTimer = setTimeout(() => fetchOptions(query.value), 300);
+    debounceTimer.value = setTimeout(() => fetchOptions(query.value), 300);
 }
 
 function onSelect(option) {
@@ -151,7 +151,7 @@ function clear() {
             <div class="relative">
                 <ComboboxInput
                     :id="setting.key"
-                    class="block w-full rounded-md py-1.5 pl-3 pr-16 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6 disabled:bg-indigo-100 disabled:cursor-not-allowed"
+                    class="block w-full rounded-md py-1.5 pl-3 pr-16 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-[var(--settings-accent-600)] sm:text-sm/6 disabled:bg-[var(--settings-accent-100)] disabled:cursor-not-allowed"
                     :displayValue="(opt) => opt?.title ?? ''"
                     @change="onQueryChange"
                     :placeholder="setting.placeholder || 'Search...'"
@@ -210,7 +210,7 @@ function clear() {
                     >
                         <li
                             class="relative cursor-pointer select-none py-2 pl-3 pr-9"
-                            :class="active ? 'bg-indigo-600 text-white' : 'text-gray-900'"
+                            :class="active ? 'bg-[var(--settings-accent-600)] text-white' : 'text-gray-900'"
                         >
                             <div>
                                 <span class="block truncate" :class="isSelected ? 'font-semibold' : 'font-normal'">
@@ -219,7 +219,7 @@ function clear() {
                                 <span
                                     v-if="option.description"
                                     class="block truncate text-sm"
-                                    :class="active ? 'text-indigo-200' : 'text-gray-500'"
+                                    :class="active ? 'text-[var(--settings-accent-200)]' : 'text-gray-500'"
                                 >
                                     {{ option.description }}
                                 </span>
@@ -228,7 +228,7 @@ function clear() {
                             <span
                                 v-if="isSelected"
                                 class="absolute inset-y-0 right-0 flex items-center pr-4"
-                                :class="active ? 'text-white' : 'text-indigo-600'"
+                                :class="active ? 'text-white' : 'text-[var(--settings-accent-600)]'"
                             >
                                 <CheckIcon class="size-5" />
                             </span>

@@ -66,14 +66,14 @@ class Condition implements Arrayable
     public function evaluate(mixed $settingValue): bool
     {
         return match ($this->operator) {
-            'equals'       => $settingValue == $this->value,
-            'not_equals'   => $settingValue != $this->value,
-            'in'           => in_array($settingValue, $this->value, false),
-            'not_in'       => ! in_array($settingValue, $this->value, false),
+            'equals'       => $settingValue === $this->value,
+            'not_equals'   => $settingValue !== $this->value,
+            'in'           => in_array($settingValue, $this->value, true),
+            'not_in'       => ! in_array($settingValue, $this->value, true),
             'truthy'       => is_array($settingValue) ? ! empty($settingValue) : (bool) $settingValue,
             'falsy'        => is_array($settingValue) ? empty($settingValue) : ! (bool) $settingValue,
-            'contains'     => is_array($settingValue) && in_array($this->value, $settingValue, false),
-            'not_contains' => ! is_array($settingValue) || ! in_array($this->value, $settingValue, false),
+            'contains'     => is_array($settingValue) && in_array($this->value, $settingValue, true),
+            'not_contains' => ! is_array($settingValue) || ! in_array($this->value, $settingValue, true),
             default        => true,
         };
     }

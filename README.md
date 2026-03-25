@@ -122,6 +122,37 @@ That's it. You have a working settings page with validation, persistence, and in
 
 ---
 
+## Reading Settings
+
+Use the `setting()` helper to read values anywhere in your app — middleware, controllers, blade views, queued jobs:
+
+```php
+setting('site_name');              // stored value or null
+setting('site_name', 'My App');    // stored value or 'My App'
+setting('maintenance_mode', false);
+```
+
+Or inject the repository directly:
+
+```php
+use Oulaa\Settings\Repositories\SettingRepository;
+
+$repo = app(SettingRepository::class);
+$repo->get('site_name', 'My App');
+```
+
+**A note on defaults:** The `setting()` helper reads raw values from the database. It does not know about the `defaultValue` you set on your Setting objects — those defaults only apply on the settings page. If a setting has never been saved, `setting('key')` returns `null`. Always pass the default explicitly at the call site:
+
+```php
+// Good — default is visible where it's used
+$limit = setting('max_upload', 10);
+
+// Risky — returns null if never saved, even if your IntRange has defaultValue: 10
+$limit = setting('max_upload');
+```
+
+---
+
 ## Organising with Groups
 
 Wrap related settings in groups to give the page visual structure:
@@ -211,6 +242,8 @@ Toggle switch. Stored as `true`/`false`.
 new Boolean(key: 'notifications', title: 'Email notifications', defaultValue: false, ...)
 ```
 
+If the key is absent from a form submission (as happens with HTML checkboxes when unchecked), Boolean automatically sets the value to `false`.
+
 ### Text
 
 Single-line text input.
@@ -241,7 +274,9 @@ new Secret(key: 'api_key', title: 'API Key', defaultValue: null, isSensitive: tr
 
 Extra: `placeholder`. Default rules: `['nullable', 'string', 'max:255']`.
 
-When `isSensitive: true` and the frontend sends `null` (because the value was redacted), `Secret` ignores the update and keeps the existing stored value.
+When `isSensitive: true` and the frontend sends `null` (because the value was redacted), `Secret` ignores the update and keeps the existing stored value. This prevents accidental overwrites — the frontend never sees the real value, so it can't send it back.
+
+To clear a secret, the user must type an empty string into the field and save. An empty string is treated as an intentional update, not a redaction artifact.
 
 ### Number
 
@@ -414,6 +449,8 @@ accept: MimeType::documents()
 | `onUrl` | Serializing for the frontend | `string` (single URL) or `array` (named URL map) |
 
 `onUpload` is required when users submit files. `onDelete` and `onUrl` are optional.
+
+`onDelete` runs after the database transaction commits, not during `save()`. This prevents orphaned files — if the save fails and rolls back, your storage stays untouched.
 
 **Spatie Media Library example:**
 
@@ -617,6 +654,31 @@ const { settings, errors, isLoading, isSaved, layout, save, updateSetting, reset
 ```
 
 Call `updateSetting(key, value)` on change, then `await save()` to POST. The composable handles `multipart/form-data` automatically when file settings are present.
+
+### Accent color
+
+All components use CSS custom properties for their accent color, defaulting to Tailwind's zinc (neutral). Override them to match your brand:
+
+```css
+.settings-root {
+    --settings-accent-50: #eef2ff;
+    --settings-accent-100: #e0e7ff;
+    --settings-accent-200: #c7d2fe;
+    --settings-accent-400: #818cf8;
+    --settings-accent-500: #6366f1;
+    --settings-accent-600: #4f46e5;
+    --settings-accent-700: #4338ca;
+}
+```
+
+Or scope it to a wrapper element if you only want to retheme a specific instance:
+
+```css
+.my-settings-page {
+    --settings-accent-600: #0891b2; /* cyan-600 */
+    /* ... */
+}
+```
 
 ### Global registration
 

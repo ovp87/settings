@@ -79,7 +79,7 @@ function toggle(optionValue) {
                     class="flex items-start gap-3 rounded-md border px-3 py-2.5 transition-colors cursor-pointer"
                     :class="[
                         isSelected(option.value)
-                            ? 'border-indigo-600 bg-indigo-50'
+                            ? 'border-[var(--settings-accent-600)] bg-[var(--settings-accent-50)]'
                             : 'border-gray-200 hover:border-gray-300',
                         !canEdit ? 'cursor-not-allowed opacity-60' : '',
                         maxReached && !isSelected(option.value) ? 'opacity-40 cursor-not-allowed' : '',
@@ -91,7 +91,8 @@ function toggle(optionValue) {
                         :checked="isSelected(option.value)"
                         @change="toggle(option.value)"
                         :disabled="!canEdit || (maxReached && !isSelected(option.value))"
-                        class="mt-0.5 size-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-600 disabled:cursor-not-allowed"
+                        class="mt-0.5 size-4 rounded border-gray-300 focus:ring-[var(--settings-accent-600)] disabled:cursor-not-allowed"
+                        style="accent-color: var(--settings-accent-600)"
                     />
                     <div class="min-w-0">
                         <p class="text-sm font-medium text-gray-900">{{ option.title }}</p>

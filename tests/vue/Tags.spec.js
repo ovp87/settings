@@ -168,12 +168,14 @@ describe('Tags Component', () => {
         expect(wrapper.findAll('button[aria-label]')).toHaveLength(0);
     });
 
-    it('hides input when not editable', () => {
+    it('disables input when not editable', () => {
         const wrapper = mount(TagsComponent, {
             props: { setting: createSetting({ is_editable: false }) },
         });
 
-        expect(wrapper.find('input').exists()).toBe(false);
+        const input = wrapper.find('input');
+        expect(input.exists()).toBe(true);
+        expect(input.element.disabled).toBe(true);
     });
 
     it('shows count hint with min and max', () => {

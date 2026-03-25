@@ -55,9 +55,9 @@
                 :disabled="!canEdit"
                 :maxlength="setting.max_length || undefined"
                 :rows="setting.rows ?? 4"
-                class="block w-full rounded-md px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-500 placeholder:text-sm focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6 resize-y"
+                class="block w-full rounded-md px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-500 placeholder:text-sm focus:outline-2 focus:-outline-offset-2 focus:outline-[var(--settings-accent-600)] sm:text-sm/6 resize-y"
                 :class="{
-                    'cursor-not-allowed bg-indigo-100': !canEdit,
+                    'cursor-not-allowed bg-[var(--settings-accent-100)]': !canEdit,
                     'cursor-pointer bg-white': canEdit
                 }"
             ></textarea>

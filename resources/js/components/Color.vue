@@ -127,7 +127,7 @@ function selectPaletteColor(color) {
                         :disabled="!canEdit"
                         class="size-8 rounded-full border-2 transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                         :class="hexColor?.toLowerCase() === color.toLowerCase()
-                            ? 'border-indigo-600 ring-2 ring-indigo-600 ring-offset-2'
+                            ? 'border-[var(--settings-accent-600)] ring-2 ring-[var(--settings-accent-600)] ring-offset-2'
                             : 'border-gray-200 hover:border-gray-400'"
                         :style="{ backgroundColor: color }"
                         :aria-label="`Select color ${color}`"
@@ -162,7 +162,7 @@ function selectPaletteColor(color) {
                     @input="onTextInput"
                     :disabled="!canEdit"
                     :maxlength="allowAlpha ? 9 : 7"
-                    class="block w-32 rounded-md px-3 py-1.5 font-mono text-sm text-gray-900 uppercase outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 disabled:bg-indigo-100 disabled:cursor-not-allowed"
+                    class="block w-32 rounded-md px-3 py-1.5 font-mono text-sm text-gray-900 uppercase outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-[var(--settings-accent-600)] disabled:bg-[var(--settings-accent-100)] disabled:cursor-not-allowed"
                     :placeholder="allowAlpha ? '#rrggbbaa' : '#rrggbb'"
                     :aria-describedby="setting.description ? `${setting.key}-description` : undefined"
                 />
@@ -178,7 +178,7 @@ function selectPaletteColor(color) {
                         :value="opacity"
                         @input="onOpacityInput"
                         :disabled="!canEdit"
-                        class="oulaa-opacity-slider absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed"
+                        class="settings-opacity-slider absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed"
                     />
                 </div>
                 <span class="text-xs font-mono text-gray-500 w-10">{{ opacity }}%</span>
@@ -194,23 +194,23 @@ function selectPaletteColor(color) {
 </template>
 
 <style>
-.oulaa-opacity-slider::-webkit-slider-thumb {
+.settings-opacity-slider::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
     width: 14px;
     height: 14px;
     border-radius: 50%;
     background: white;
-    border: 2px solid #6366f1;
+    border: 2px solid var(--settings-accent-600);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
     cursor: pointer;
 }
-.oulaa-opacity-slider::-moz-range-thumb {
+.settings-opacity-slider::-moz-range-thumb {
     width: 14px;
     height: 14px;
     border-radius: 50%;
     background: white;
-    border: 2px solid #6366f1;
+    border: 2px solid var(--settings-accent-600);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
     cursor: pointer;
 }

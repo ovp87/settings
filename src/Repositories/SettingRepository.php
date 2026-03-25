@@ -78,6 +78,20 @@ class SettingRepository
         return $this->rawSettings->where('key', $key)->first();
     }
 
+    /**
+     * Get a setting's value by key, with an optional default.
+     *
+     * Returns the stored value if it exists, otherwise the provided default.
+     * The default is NOT pulled from the Setting definition — you must supply
+     * it here. This keeps the read API decoupled from the settings page config.
+     */
+    public function get(string $key, mixed $default = null): mixed
+    {
+        $value = $this->getValueByKey($key);
+
+        return $value !== null ? $value : $default;
+    }
+
     public function getValueByKey(string $key): mixed
     {
         $setting = $this->findByKey($key);
@@ -121,7 +135,7 @@ class SettingRepository
     /**
      * @throws SettingConfigurationException when the stored type does not match the expected type (data corruption or code mismatch)
      */
-    public function updateOrCreate(string $key, $value, $type): Model
+    public function updateOrCreate(string $key, #[\SensitiveParameter] $value, $type): Model
     {
         $existing = $this->findByKey($key);
 
@@ -142,7 +156,7 @@ class SettingRepository
         return $this->create($key, $value, $type);
     }
 
-    protected function create(string $key, $value, string $type): Model
+    protected function create(string $key, #[\SensitiveParameter] $value, string $type): Model
     {
         $newModel = $this->makeModel()->create([
             'key' => $key,

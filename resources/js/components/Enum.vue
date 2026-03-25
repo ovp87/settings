@@ -89,11 +89,14 @@
         <!-- Show listbox when options exist -->
         <Listbox v-else :modelValue="selected?.value" @update:modelValue="onInput" :disabled="!canEdit">
             <div class="relative mt-2">
-                <div class="inline-flex divide-x divide-indigo-700 rounded-md outline-hidden">
-                    <div class="inline-flex items-center gap-x-1.5 rounded-l-md bg-indigo-600 px-3 py-2 text-white">
+                <div
+                    class="inline-flex divide-x divide-[var(--settings-accent-700)] rounded-md outline-hidden transition-opacity"
+                    :class="{ 'opacity-50 cursor-not-allowed': !canEdit }"
+                >
+                    <div class="inline-flex items-center gap-x-1.5 rounded-l-md bg-[var(--settings-accent-600)] px-3 py-2 text-white">
                         <p class="text-sm font-semibold">{{ selected?.title || 'Select...' }}</p>
                     </div>
-                    <ListboxButton class="group inline-flex items-center rounded-l-none rounded-r-md bg-indigo-600 p-2 hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-indigo-400">
+                    <ListboxButton class="group inline-flex items-center rounded-l-none rounded-r-md bg-[var(--settings-accent-600)] p-2 hover:bg-[var(--settings-accent-700)] focus-visible:outline-2 focus-visible:outline-[var(--settings-accent-400)] disabled:hover:bg-[var(--settings-accent-600)]">
                         <span class="sr-only">change {{ setting.title }}</span>
                         <ChevronDownIcon class="group-disabled:cursor-not-allowed size-5 cursor-pointer text-white forced-colors:text-[Highlight]" aria-hidden="true" />
                     </ListboxButton>
@@ -102,15 +105,15 @@
                 <transition leave-active-class="transition ease-in duration-100" leave-from-class="" leave-to-class="opacity-0">
                     <ListboxOptions class="absolute left-0 z-10 mt-2 w-72 origin-top-right divide-y divide-gray-200 overflow-hidden rounded-md bg-white shadow-lg outline-1 outline-black/5">
                         <ListboxOption as="template" v-for="option in setting.options" :key="option.value" :value="option.value" v-slot="{ active, selected: isSelected }">
-                            <li :class="[active ? 'bg-indigo-600 text-white' : 'text-gray-900', 'cursor-pointer p-4 text-sm select-none']">
+                            <li :class="[active ? 'bg-[var(--settings-accent-600)] text-white' : 'text-gray-900', 'cursor-pointer p-4 text-sm select-none']">
                                 <div class="flex flex-col">
                                     <div class="flex justify-between">
                                         <p :class="isSelected ? 'font-semibold' : 'font-normal'">{{ option.title }}</p>
-                                        <span v-if="isSelected" :class="active ? 'text-white' : 'text-indigo-600'">
+                                        <span v-if="isSelected" :class="active ? 'text-white' : 'text-[var(--settings-accent-600)]'">
                                             <CheckIcon class="size-5" aria-hidden="true" />
                                         </span>
                                     </div>
-                                    <p :class="[active ? 'text-indigo-200' : 'text-gray-500', 'mt-2']">{{ option.description }}</p>
+                                    <p :class="[active ? 'text-[var(--settings-accent-200)]' : 'text-gray-500', 'mt-2']">{{ option.description }}</p>
                                 </div>
                             </li>
                         </ListboxOption>

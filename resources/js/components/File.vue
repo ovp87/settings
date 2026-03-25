@@ -110,7 +110,7 @@
                 :multiple="(setting.max_files ?? 1) > 1"
                 :accept="setting.accept?.join(',') || undefined"
                 @change="onInput"
-                class="block w-full rounded-md px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6 cursor-pointer disabled:cursor-not-allowed"
+                class="block w-full rounded-md px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-[var(--settings-accent-600)] sm:text-sm/6 cursor-pointer disabled:cursor-not-allowed"
             />
 
             <div v-if="existing?.length" class="space-y-1">
@@ -118,7 +118,7 @@
                 <ul class="file-list list-disc pl-5 space-y-1">
                     <li v-for="(f, idx) in existing" :key="f.path ?? f.name ?? idx" class="text-sm">
                         <div class="flex items-center gap-2">
-                            <a v-if="f.url" :href="f.url" target="_blank" rel="noopener" class="text-indigo-600 hover:underline">
+                            <a v-if="f.url" :href="f.url" target="_blank" rel="noopener" class="text-[var(--settings-accent-600)] hover:underline">
                                 {{ f.original_name || f.name || f.path }}
                             </a>
                             <span v-else>{{ f.original_name || f.name || f.path }}</span>
@@ -136,7 +136,7 @@
                         </div>
                         <ul v-if="f.urls && Object.keys(f.urls).length" class="mt-1 pl-3 space-y-0.5">
                             <li v-for="(url, name) in f.urls" :key="name">
-                                <a :href="url" target="_blank" rel="noopener" class="text-xs text-indigo-500 hover:underline">
+                                <a :href="url" target="_blank" rel="noopener" class="text-xs text-[var(--settings-accent-500)] hover:underline">
                                     {{ name }}
                                 </a>
                             </li>

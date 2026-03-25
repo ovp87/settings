@@ -51,7 +51,7 @@ function toggleReveal() {
                 v-model="value"
                 @input="onInput"
                 :disabled="!canEdit"
-                class="block w-full rounded-md px-3 py-1.5 pr-10 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6 disabled:bg-indigo-100 disabled:cursor-not-allowed"
+                class="block w-full rounded-md px-3 py-1.5 pr-10 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-[var(--settings-accent-600)] sm:text-sm/6 disabled:bg-[var(--settings-accent-100)] disabled:cursor-not-allowed"
                 :placeholder="setting.placeholder"
                 :aria-describedby="setting.description ? `${setting.key}-description` : undefined"
                 autocomplete="off"

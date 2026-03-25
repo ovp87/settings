@@ -54,7 +54,7 @@ abstract class Setting implements Arrayable
         return $value;
     }
 
-    public function setValue($value): static
+    public function setValue(#[\SensitiveParameter] $value): static
     {
         $value = $this->castInputValue($value);
 

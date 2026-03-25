@@ -202,20 +202,20 @@ function emitUpdate() {
 
         <div class="relative mt-2">
             <div
-                class="flex flex-wrap items-center gap-1.5 rounded-md border px-2 py-1.5 outline-1 -outline-offset-1 outline-gray-300 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-indigo-600"
-                :class="{ 'bg-indigo-100 cursor-not-allowed': !canEdit }"
+                class="flex flex-wrap items-center gap-1.5 rounded-md border px-2 py-1.5 outline-1 -outline-offset-1 outline-gray-300 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-[var(--settings-accent-600)]"
+                :class="{ 'bg-[var(--settings-accent-100)] cursor-not-allowed': !canEdit }"
             >
                 <span
                     v-for="(tag, index) in tags"
                     :key="tag"
-                    class="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-sm font-medium text-indigo-700 ring-1 ring-inset ring-indigo-600/20"
+                    class="inline-flex items-center gap-1 rounded-md bg-[var(--settings-accent-50)] px-2 py-0.5 text-sm font-medium text-[var(--settings-accent-700)] ring-1 ring-inset ring-[var(--settings-accent-600)]/20"
                 >
                     {{ tag }}
                     <button
                         v-if="canEdit"
                         type="button"
                         @click="removeTag(index)"
-                        class="text-indigo-400 hover:text-indigo-600"
+                        class="text-[var(--settings-accent-400)] hover:text-[var(--settings-accent-600)]"
                         :aria-label="`Remove ${tag}`"
                     >
                         <XMarkIcon class="size-3.5" />
@@ -223,12 +223,12 @@ function emitUpdate() {
                 </span>
 
                 <input
-                    v-if="canEdit && !maxReached"
+                    v-if="!maxReached"
                     ref="inputEl"
                     :id="setting.key"
                     v-model="input"
                     type="text"
-                    class="min-w-[120px] flex-1 border-0 bg-transparent px-1 py-0.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-0"
+                    class="min-w-[120px] flex-1 border-0 bg-transparent px-1 py-0.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-0 disabled:cursor-not-allowed"
                     :placeholder="tags.length === 0 ? (setting.placeholder || 'Add a tag...') : ''"
                     :aria-describedby="setting.description ? `${setting.key}-description` : undefined"
                     @keydown="onKeydown"
@@ -250,14 +250,14 @@ function emitUpdate() {
                     :key="suggestion.value"
                     @mousedown.prevent="selectSuggestion(suggestion)"
                     class="relative cursor-pointer select-none py-2 pl-3 pr-9"
-                    :class="idx === activeIndex ? 'bg-indigo-600 text-white' : 'text-gray-900'"
+                    :class="idx === activeIndex ? 'bg-[var(--settings-accent-600)] text-white' : 'text-gray-900'"
                 >
                     <div>
                         <span class="block truncate">{{ suggestion.title }}</span>
                         <span
                             v-if="suggestion.description"
                             class="block truncate text-sm"
-                            :class="idx === activeIndex ? 'text-indigo-200' : 'text-gray-500'"
+                            :class="idx === activeIndex ? 'text-[var(--settings-accent-200)]' : 'text-gray-500'"
                         >
                             {{ suggestion.description }}
                         </span>
@@ -269,7 +269,7 @@ function emitUpdate() {
                     v-if="showCreateOption"
                     @mousedown.prevent="createTag"
                     class="relative cursor-pointer select-none py-2 pl-3 pr-9 border-t border-gray-100"
-                    :class="activeIndex === filteredSuggestions.length ? 'bg-indigo-600 text-white' : 'text-gray-900'"
+                    :class="activeIndex === filteredSuggestions.length ? 'bg-[var(--settings-accent-600)] text-white' : 'text-gray-900'"
                 >
                     <span class="block truncate italic">
                         {{ input.trim() }}
